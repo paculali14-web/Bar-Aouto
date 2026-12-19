@@ -1,0 +1,115 @@
+{
+  "name": "baris-auto-yonetim",
+  "version": "1.0.0",
+  "description": "Barış Auto — Oto Yıkama Yönetim ve Takip Sistemi",
+  "author": "Barış Auto",
+  "private": true,
+  "main": "dist/electron/main.js",
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:setup": "prisma generate && prisma db push && tsx prisma/seed.ts",
+    "dev:server": "tsx watch server/src/index.ts",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "npm run build:client && npm run build:server && npm run build:electron",
+    "start": "node dist/server/index.js",
+    "dist:exe": "npm run build && electron-builder --win nsis",
+    "dist:mac": "npm run build && electron-builder --mac dmg --x64"
+  },
+  "build": {
+    "appId": "com.barisauto.yonetim",
+    "productName": "Baris Auto",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/.prisma/**/*",
+      "node_modules/@prisma/**/*",
+      "prisma/dev.db",
+      "client/dist/**/*",
+      "build/icon.ico",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "client/dist/**/*",
+      "prisma/dev.db",
+      "prisma/schema.prisma",
+      "build/icon.ico",
+      "build/icon.png",
+      "node_modules/**/*",
+      {
+        "from": "node_modules/.prisma",
+        "to": "node_modules/.prisma",
+        "filter": ["**/*"]
+      },
+      "!node_modules/electron/**/*",
+      "!node_modules/electron-builder/**/*",
+      "!node_modules/app-builder-bin/**/*",
+      "!node_modules/typescript/**/*",
+      "!node_modules/tsx/**/*",
+      "!node_modules/esbuild/**/*",
+      "!node_modules/@esbuild/**/*",
+      "!node_modules/prisma/build/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Baris Auto",
+      "artifactName": "Baris-Auto-Kurulum.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.business",
+      "identity": null
+    },
+    "dmg": {
+      "artifactName": "Baris-Auto-Mac-Intel.dmg",
+      "title": "Baris Auto"
+    }
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.10",
+    "@types/qrcode": "^1.5.5",
+    "@types/qrcode-terminal": "^0.12.2",
+    "electron": "^35.2.1",
+    "electron-builder": "^26.0.12",
+    "prisma": "^6.6.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

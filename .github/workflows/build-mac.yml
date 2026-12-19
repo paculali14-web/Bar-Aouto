@@ -1,0 +1,40 @@
+name: Barış Auto — macOS Intel (A1989 / x64) DMG Derle
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-mac-intel:
+    runs-on: macos-14
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bağımlılıkları yükle (kök + arayüz)
+        run: |
+          npm install
+          npm --prefix client install
+
+      - name: Veritabanı şeması ve başlangıç verilerini oluştur
+        env:
+          DATABASE_URL: "file:./dev.db"
+        run: npm run db:setup
+
+      - name: macOS Intel (x64) DMG kurulum dosyasını derle
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run dist:mac
+
+      - name: Baris-Auto-Mac-Intel.dmg dosyasını çıktı olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Baris-Auto-Mac-Intel-DMG
+          path: release/Baris-Auto-Mac-Intel.dmg
+          retention-days: 30

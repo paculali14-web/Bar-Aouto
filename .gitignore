@@ -1,0 +1,9 @@
+node_modules/
+client/node_modules/
+client/dist/
+dist/
+release/
+prisma/dev.db
+prisma/dev.db-journal
+backups/*.db
+.env

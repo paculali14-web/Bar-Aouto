@@ -1,0 +1,116 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "darwin"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String            @id @default(uuid())
+  name               String
+  pinCode            String            @unique
+  roleLabel          String
+  isActive           Boolean           @default(true)
+  canManageVehicles  Boolean           @default(true)
+  canTakePayments    Boolean           @default(false)
+  canManageServices  Boolean           @default(false)
+  canManageCampaigns Boolean           @default(false)
+  canViewReports     Boolean           @default(false)
+  canManageExpenses  Boolean           @default(false)
+  canManageUsers     Boolean           @default(false)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  assignedWorkOrders WorkOrder[]       @relation("AssignedStaff")
+  cashTransactions   CashTransaction[] @relation("CreatedBy")
+}
+
+model Vehicle {
+  id            String      @id @default(uuid())
+  plate         String      @unique
+  vehicleType   String      @default("SEDAN") // SEDAN, SUV, HATCHBACK, COMMERCIAL, MOTORCYCLE
+  brandModel    String?
+  customerName  String?
+  customerPhone String?
+  washCount     Int         @default(0)
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  workOrders    WorkOrder[]
+}
+
+model CatalogItem {
+  id                  String          @id @default(uuid())
+  name                String
+  type                String          // SERVICE, PRODUCT
+  pricesByVehicleType String          // JSON string: {"SEDAN": 400, ...} or {"DEFAULT": 50}
+  stockQuantity       Int?
+  isActive            Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  workOrderItems      WorkOrderItem[]
+}
+
+model Campaign {
+  id               String      @id @default(uuid())
+  name             String
+  campaignType     String      // LOYALTY_COUNT, DISCOUNT_PERCENT, DISCOUNT_FIXED, FREE_ITEM
+  triggerWashCount Int?
+  discountValue    Float       @default(0)
+  targetItemIds    String      @default("[]") // JSON array of CatalogItem IDs
+  freeItemId       String?
+  isActive         Boolean     @default(true)
+  validUntil       DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  workOrders       WorkOrder[]
+}
+
+model WorkOrder {
+  id                String            @id @default(uuid())
+  orderNumber       Int
+  orderDate         String            // YYYY-MM-DD for daily sequence
+  vehicleId         String
+  vehicle           Vehicle           @relation(fields: [vehicleId], references: [id])
+  status            String            @default("WAITING") // WAITING, WASHING, READY, DELIVERED, CANCELLED
+  assignedStaffId   String?
+  assignedStaff     User?             @relation("AssignedStaff", fields: [assignedStaffId], references: [id])
+  appliedCampaignId String?
+  appliedCampaign   Campaign?         @relation(fields: [appliedCampaignId], references: [id])
+  subtotal          Float             @default(0)
+  discountAmount    Float             @default(0)
+  totalAmount       Float             @default(0)
+  paymentMethod     String            @default("UNPAID") // CASH, CREDIT_CARD, IBAN, ON_ACCOUNT, UNPAID
+  notes             String?
+  createdAt         DateTime          @default(now())
+  completedAt       DateTime?
+  items             WorkOrderItem[]
+  cashTransactions  CashTransaction[]
+}
+
+model WorkOrderItem {
+  id            String      @id @default(uuid())
+  workOrderId   String
+  workOrder     WorkOrder   @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  catalogItemId String
+  catalogItem   CatalogItem @relation(fields: [catalogItemId], references: [id])
+  quantity      Int         @default(1)
+  unitPrice     Float
+  isFreeGift    Boolean     @default(false)
+}
+
+model CashTransaction {
+  id            String     @id @default(uuid())
+  type          String     // INCOME, EXPENSE
+  category      String
+  amount        Float
+  paymentMethod String     // CASH, CREDIT_CARD, IBAN, ON_ACCOUNT
+  description   String     @default("")
+  workOrderId   String?
+  workOrder     WorkOrder? @relation(fields: [workOrderId], references: [id])
+  createdById   String
+  createdBy     User       @relation("CreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime   @default(now())
+}
